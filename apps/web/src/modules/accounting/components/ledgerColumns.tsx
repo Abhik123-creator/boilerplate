@@ -15,12 +15,14 @@ export function ledgerColumns(
   return [
     {
       key: "date",
+      width: "9%",
       title: t("accounting.reports.date"),
       ...plain,
       getValue: (r) => r.voucherDate,
     },
     {
       key: "number",
+      width: "12%",
       title: t("accounting.reports.number"),
       ...plain,
       getValue: (r) => r.number,
@@ -38,24 +40,28 @@ export function ledgerColumns(
     },
     {
       key: "narration",
+      width: "15%",
       title: t("accounting.reports.narration"),
       ...plain,
       getValue: (r) => r.narration,
     },
     {
       key: "counter",
+      width: "14%",
       title: t("accounting.ledgerFilters.counter"),
       ...plain,
       getValue: (r) => r.counter ?? "",
     },
     {
       key: "reference",
+      width: "8%",
       title: t("accounting.entry.reference"),
       ...plain,
       getValue: (r) => r.reference ?? "",
     },
     {
       key: "debit",
+      width: "11%",
       title: t("accounting.reports.debit"),
       ...plain,
       align: "right",
@@ -64,6 +70,7 @@ export function ledgerColumns(
     },
     {
       key: "credit",
+      width: "11%",
       title: t("accounting.reports.credit"),
       ...plain,
       align: "right",
@@ -72,6 +79,7 @@ export function ledgerColumns(
     },
     {
       key: "balance",
+      width: "15%",
       title: t("accounting.reports.balance"),
       ...plain,
       align: "right",
@@ -80,6 +88,7 @@ export function ledgerColumns(
     },
     {
       key: "documents",
+      width: "5%",
       title: "",
       ...plain,
       isAction: true,

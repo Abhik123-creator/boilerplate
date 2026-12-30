@@ -29,6 +29,7 @@ export * from './BulkActionBar';
 export * from './ServerListPage';
 export * from './LoadingEmptyStates';
 export * from './Modal';
+export * from './MenuButton';
 export * from './ModuleMenuBar';
 export * from './Money';
 export * from './MultiSelectList';

@@ -10,7 +10,7 @@ export function VoucherListFilters({ status, kind, onChange }: Props) {
   const { t } = useTranslation();
   const any = { value: "", label: t("accounting.ledgerFilters.all") };
   return (
-    <div className="flex flex-wrap items-end gap-3">
+    <>
       <Select
         label={t("accounting.drafts.status")}
         value={status}
@@ -35,6 +35,6 @@ export function VoucherListFilters({ status, kind, onChange }: Props) {
         ]}
         onChange={(e) => onChange({ status, kind: e.target.value })}
       />
-    </div>
+    </>
   );
 }

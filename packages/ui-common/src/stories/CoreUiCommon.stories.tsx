@@ -232,7 +232,7 @@ export const AppIconItem: Story = {
 };
 export const DateRangeFilterBarItem: Story = {
   name: 'DateRangeFilterBar',
-  render: () => <DateRangeFilterBar onApply={() => undefined} />,
+  render: () => <DateRangeFilterBar onChange={() => undefined} />,
 };
 export const FilterButtonItem: Story = { name: 'FilterButton', render: () => <FilterButtonDemo /> };
 export const ImpersonationBannerItem: Story = {

@@ -1,17 +1,23 @@
 import { dayBookColumns } from "../components/reports/dayBookColumns";
-import { DayBookView } from "../components/reports/DayBookView";
-import { useCallback, useEffect, useState } from "react";
+import {
+  DayBookColumnsMenu,
+  DayBookGroupSelect,
+  DayBookGroups,
+} from "../components/reports/DayBookView";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import {
   AdvancedDataTable,
   ErrorState,
   MoneyDisplay,
+  useAsyncData,
   useServerTable,
 } from "@boilerplate/ui-common";
-import { getDayBook, type DayBook, type DayBookRow, type Range } from "../api";
+import { getDayBook, type DayBookRow, type Range } from "../api";
 import { useBranches } from "../components/branches/useBranches";
 import { ExportButtons } from "../components/ExportButtons";
+import { ExportMenu } from "../components/ExportMenu";
 import { RangeBar } from "../components/RangeBar";
 import { TallyButton } from "../components/TallyButton";
 import { useUrlRange } from "../components/useUrlRange";
@@ -28,69 +34,63 @@ export function DayBookPage() {
   const kind = params.get("kind") ?? undefined;
   const [groupBy, setGroupBy] = useState("");
   const [hidden, setHidden] = useState<string[]>([]);
-  const [book, setBook] = useState<DayBook | null>(null);
-  const [error, setError] = useState("");
   const { page, pageSize, setPage } = table;
 
-  const load = useCallback(async () => {
-    try {
-      setError("");
-      setBook(
-        await getDayBook({
-          ...range,
-          kind,
-          groupBy: groupBy || undefined,
-          limit: pageSize,
-          offset: page * pageSize,
-        }),
-      );
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("accounting.loadFailed"));
-    }
-  }, [range, kind, groupBy, page, pageSize, t]);
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+  const load = useCallback(
+    () =>
+      getDayBook({
+        ...range,
+        kind,
+        groupBy: groupBy || undefined,
+        limit: pageSize,
+        offset: page * pageSize,
+      }),
+    [range, kind, groupBy, page, pageSize],
+  );
+  const {
+    data: book,
+    error,
+    reload,
+  } = useAsyncData(load, t("accounting.loadFailed"));
+  const title = t(
+    kind
+      ? `accounting.reportList.names.${kind}Register`
+      : "accounting.reports.dayBook",
+  );
 
   const columns = dayBookColumns(t, branchById);
   return (
     <section
       className="boilerplate-view-container"
-      aria-label={t(
-        kind
-          ? `accounting.reportList.names.${kind}Register`
-          : "accounting.reports.dayBook",
-      )}
+      aria-label={title}
     >
       <div className="ui-page-body">
-        {kind && (
-          <h2 className="px-4 pt-2 font-semibold">
-            {t(`accounting.reportList.names.${kind}Register`)}
-          </h2>
-        )}
         <RangeBar
+          title={title}
           onApply={(r) => {
             setPage(0);
             setRange(r);
           }}
-        />
-        <div className="flex flex-wrap justify-end gap-2 px-4 py-2">
-          <ExportButtons
-            resource="day-book"
-            query={{ ...range, ...(kind && { kind }) }}
-          />
-          {!kind && <TallyButton from={range.from} to={range.to} />}
-        </div>
-        <DayBookView
-          groupBy={groupBy}
-          onGroupBy={setGroupBy}
-          hidden={hidden}
-          onHidden={setHidden}
+          actions={
+            <>
+              <DayBookColumnsMenu hidden={hidden} onHidden={setHidden} />
+              <ExportMenu>
+                <ExportButtons
+                  resource="day-book"
+                  query={{ ...range, ...(kind && { kind }) }}
+                />
+                {!kind && <TallyButton from={range.from} to={range.to} />}
+              </ExportMenu>
+            </>
+          }
+        >
+          <DayBookGroupSelect value={groupBy} onChange={setGroupBy} />
+        </RangeBar>
+        <DayBookGroups
           groups={book?.groups}
           currency={book?.currency ?? undefined}
         />
-        {error && <ErrorState title={error} onRetry={() => void load()} />}
+        {error && <ErrorState title={error} onRetry={() => void reload()} />}
         {book && (
           <div className="flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface-soft)] px-4 py-2.5 text-sm">
             <span className="text-[var(--text-muted)]">

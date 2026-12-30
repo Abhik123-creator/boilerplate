@@ -10,6 +10,7 @@ import {
 import type { Range } from "../api";
 import { listRegister, type RegisterRow } from "../api/registers";
 import { ExportButtons } from "../components/ExportButtons";
+import { ExportMenu } from "../components/ExportMenu";
 import { RangeBar } from "../components/RangeBar";
 import { useCanConfigure } from "../hooks";
 import { PartySelect } from "../components/receivables/PartySelect";
@@ -63,30 +64,34 @@ export function RegisterPage({
     >
       <div className="ui-page-body">
         <RangeBar
+          title={t(`accounting.tabs.${page}`)}
           onApply={(r) => {
             table.setPage(0);
             setRange(r);
           }}
-        />
-        <div className="flex flex-wrap items-end justify-between gap-2 px-4 py-2">
+          actions={
+            <ExportMenu>
+              <ExportButtons
+                resource={`register-${side}`}
+                query={{
+                  ...range,
+                  partyId: partyId || undefined,
+                  search,
+                  notesOnly: only,
+                }}
+              />
+            </ExportMenu>
+          }
+        >
           <PartySelect
-            className="min-w-60"
+            className="min-w-60!"
             value={partyId}
             onChange={(next) => {
               table.setPage(0);
               setPartyId(next);
             }}
           />
-          <ExportButtons
-            resource={`register-${side}`}
-            query={{
-              ...range,
-              partyId: partyId || undefined,
-              search,
-              notesOnly: only,
-            }}
-          />
-        </div>
+        </RangeBar>
         {error && <ErrorState title={error} onRetry={() => void reload()} />}
         {data && currency && (
           <RegisterTotals totals={data.totals} currency={currency} />

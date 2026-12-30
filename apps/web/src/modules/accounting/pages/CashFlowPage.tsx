@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { Card, ErrorState, StatusPill } from "@boilerplate/ui-common";
 import type { Range } from "../api";
 import { getCashFlow } from "../api/statements";
-import { RangeBar } from "../components/RangeBar";
 import { CashFlowClassesCard } from "../components/statements/CashFlowClassesCard";
 import { CashFlowTable } from "../components/statements/CashFlowTable";
 import { useReport } from "../components/statements/useReport";
@@ -26,14 +25,12 @@ export function CashFlowPage() {
       className="flex flex-col gap-4"
       aria-label={t("accounting.statements.cashFlow")}
     >
-      <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-        <RangeBar onApply={setRange} />
-      </div>
       <CashFlowColumns
         range={range}
+        onRange={setRange}
+        plainExport={<ExportButtons resource="cash-flow" query={range} />}
         plain={
           <>
-            <ExportButtons resource="cash-flow" query={range} />
             {error && (
               <ErrorState title={error} onRetry={() => void reload()} />
             )}

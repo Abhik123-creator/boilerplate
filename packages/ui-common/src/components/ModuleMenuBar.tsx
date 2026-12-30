@@ -167,11 +167,6 @@ export const ModuleMenuBar: React.FC<ModuleMenuBarProps> = ({
               ),
             )}
           </select>
-          <ChevronDown
-            size={13}
-            aria-hidden="true"
-            className="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-          />
         </div>
       </div>
     </div>

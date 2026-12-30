@@ -705,7 +705,7 @@ function ColumnFilterButton<T>({
       <button
         ref={triggerRef}
         type="button"
-        className={`advanced-table-filter__trigger${active ? ' advanced-table-filter__trigger--active' : ''}`}
+        className={`advanced-table-filter__trigger${active ? ' advanced-table-filter__trigger--active' : ''}${column.align === 'right' ? ' advanced-table-filter__trigger--right' : ''}`}
         onClick={onOpen}
         aria-haspopup="menu"
         aria-expanded={isOpen}

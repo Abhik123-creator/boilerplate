@@ -20,7 +20,12 @@ export function RatiosPage() {
       className="flex flex-col gap-4"
       aria-label={t("accounting.reportList.names.ratios")}
     >
-      <RangeBar onApply={setRange} />
+      <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+        <RangeBar
+          title={t("accounting.reportList.names.ratios")}
+          onApply={setRange}
+        />
+      </div>
       <AsyncBoundary
         loading={loading}
         error={error}

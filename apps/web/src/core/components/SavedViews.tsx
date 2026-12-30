@@ -47,6 +47,7 @@ export function SavedViews({ viewKey, current, onApply }: Props) {
         name: t("common.savedViews.name"),
         save: t("common.savedViews.save"),
         remove: t("common.savedViews.remove"),
+        empty: t("common.savedViews.empty"),
         share: t("common.savedViews.share"),
       }}
       onApply={(id) => {

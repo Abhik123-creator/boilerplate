@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   buildQueryString,
@@ -8,14 +8,16 @@ import {
   StatusPill,
 } from "@boilerplate/ui-common";
 import { PdfButton } from "../../../core/components/PdfButton";
-import { getTrialBalance, type Range, type TrialBalance } from "../api";
+import { getTrialBalance, type Range } from "../api";
 import { RangeBar } from "../components/RangeBar";
 import { ExportButtons } from "../components/ExportButtons";
+import { ExportMenu } from "../components/ExportMenu";
 import { TrialBalanceTable } from "../components/statements/TrialBalanceTable";
 import {
   TrialBalanceOptions,
   type TrialView,
 } from "../components/statements/TrialBalanceOptions";
+import { useReport } from "../components/statements/useReport";
 import { useUrlRange } from "../components/useUrlRange";
 
 /** Opening, period and closing balances per ledger; the totals must agree, and say so when they do not. */
@@ -23,8 +25,6 @@ export function TrialBalancePage() {
   const { t } = useTranslation();
   const fromUrl = useUrlRange();
   const [range, setRange] = useState<Range>(fromUrl);
-  const [tb, setTb] = useState<TrialBalance | null>(null);
-  const [error, setError] = useState("");
   const [view, setView] = useState<TrialView>({
     costCentreId: "",
     includeZero: false,
@@ -40,18 +40,17 @@ export function TrialBalancePage() {
   };
   const key = JSON.stringify(query);
 
-  const load = useCallback(async () => {
-    try {
-      setError("");
-      setTb(await getTrialBalance(JSON.parse(key) as Range));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("accounting.loadFailed"));
-    }
-  }, [key, t]);
-  useEffect(() => {
-    const timer = setTimeout(() => void load(), 0);
-    return () => clearTimeout(timer);
-  }, [load]);
+  const load = useCallback(
+    () => getTrialBalance(JSON.parse(key) as Range),
+    [key],
+  );
+  const { data: tb, error, reload } = useReport(load);
+  const moreCount = [
+    view.costCentreId,
+    view.grouped,
+    view.includeZero,
+    compared,
+  ].filter(Boolean).length;
 
   return (
     <section
@@ -59,24 +58,32 @@ export function TrialBalancePage() {
       aria-label={t("accounting.reports.trialBalance")}
     >
       <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
-        <RangeBar onApply={setRange} />
-      </div>
-      <div className="flex justify-end gap-2">
-        <ExportButtons
-          resource="trial-balance"
-          query={query}
-          formats={["csv", "xlsx"]}
+        <RangeBar
+          title={t("accounting.reports.trialBalance")}
+          onApply={setRange}
+          actions={
+            <ExportMenu>
+              <ExportButtons
+                resource="trial-balance"
+                query={query}
+                formats={["csv", "xlsx"]}
+              />
+              <PdfButton
+                path={`/accounting/reports/trial-balance/pdf${buildQueryString(query)}`}
+              />
+            </ExportMenu>
+          }
+          more={
+            <TrialBalanceOptions
+              view={view}
+              bounded={Boolean(range.from && range.to)}
+              onChange={setView}
+            />
+          }
+          moreCount={moreCount}
         />
-        <PdfButton
-          path={`/accounting/reports/trial-balance/pdf${buildQueryString(query)}`}
-        />
       </div>
-      {error && <ErrorState title={error} onRetry={() => void load()} />}
-      <TrialBalanceOptions
-        view={view}
-        bounded={Boolean(range.from && range.to)}
-        onChange={setView}
-      />
+      {error && <ErrorState title={error} onRetry={() => void reload()} />}
       {tb?.mayNotBalance && (
         <p className="text-sm">{t("accounting.columns.mayNotBalance")}</p>
       )}

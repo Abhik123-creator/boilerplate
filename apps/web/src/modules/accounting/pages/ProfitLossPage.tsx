@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import {
   buildQueryString,
   Card,
+  Checkbox,
   ErrorState,
   Select,
 } from "@boilerplate/ui-common";
@@ -17,6 +18,7 @@ import { ByCostCentreTable } from "../components/statements/ByCostCentreTable";
 import { ledgerLink } from "../components/statements/ledgerLink";
 import { SectionRows, TotalRow } from "../components/statements/SectionRows";
 import { ExportButtons } from "../components/ExportButtons";
+import { ExportMenu } from "../components/ExportMenu";
 import { useReport } from "../components/statements/useReport";
 
 /** Value of the cost centre filter that shows one column per cost centre. */
@@ -28,9 +30,8 @@ export function ProfitLossPage() {
   const fromUrl = useUrlRange();
   const [range, setRange] = useState<Range>(fromUrl);
   const [centre, setCentre] = useState("");
-  const [applied, setApplied] = useState("");
   const { options } = useCostCentres();
-  const split = applied === SPLIT;
+  const split = centre === SPLIT;
   const [bySection, setBySection] = useState(false);
 
   const load = useCallback(
@@ -40,17 +41,17 @@ export function ProfitLossPage() {
         : {
             tree: await getProfitLoss({
               ...range,
-              ...(applied && { costCentreId: applied }),
+              ...(centre && { costCentreId: centre }),
             }),
             split: null,
           },
-    [range, applied, split],
+    [range, centre, split],
   );
   const { data, error, reload } = useReport(load);
   const tree = data?.tree;
   const currency = tree?.currency ?? undefined;
   const linkTo = (id: string) =>
-    ledgerLink(id, { ...range, costCentreId: applied });
+    ledgerLink(id, { ...range, costCentreId: centre });
 
   return (
     <section
@@ -59,10 +60,35 @@ export function ProfitLossPage() {
     >
       <div className="rounded-[10px] border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
         <RangeBar
-          onApply={(r) => {
-            setRange(r);
-            setApplied(centre);
-          }}
+          title={t("accounting.statements.profitLoss")}
+          onApply={setRange}
+          search={
+            !split && (
+              <Checkbox
+                label={t("accounting.columns.bySection")}
+                checked={bySection}
+                onChange={(e) => setBySection(e.target.checked)}
+              />
+            )
+          }
+          actions={
+            !split &&
+            !bySection && (
+              <ExportMenu>
+                <ExportButtons
+                  resource="profit-loss"
+                  query={{ ...range, costCentreId: centre }}
+                  formats={["csv", "xlsx"]}
+                />
+                <PdfButton
+                  path={`/accounting/reports/profit-loss/pdf${buildQueryString({
+                    ...range,
+                    costCentreId: centre,
+                  })}`}
+                />
+              </ExportMenu>
+            )
+          }
         >
           {options.length > 0 && (
             <Select
@@ -81,33 +107,8 @@ export function ProfitLossPage() {
           )}
         </RangeBar>
       </div>
-      {!split && (
-        <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={bySection}
-            onChange={(e) => setBySection(e.target.checked)}
-          />
-          {t("accounting.columns.bySection")}
-        </label>
-      )}
       {bySection && !split && (
-        <SectionedProfitLoss range={range} costCentreId={applied} />
-      )}
-      {!split && !bySection && (
-        <div className="flex justify-end gap-2">
-          <ExportButtons
-            resource="profit-loss"
-            query={{ ...range, costCentreId: applied }}
-            formats={["csv", "xlsx"]}
-          />
-          <PdfButton
-            path={`/accounting/reports/profit-loss/pdf${buildQueryString({
-              ...range,
-              costCentreId: applied,
-            })}`}
-          />
-        </div>
+        <SectionedProfitLoss range={range} costCentreId={centre} />
       )}
       {error && <ErrorState title={error} onRetry={() => void reload()} />}
       {data?.split && (

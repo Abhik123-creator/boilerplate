@@ -2,26 +2,25 @@ import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  AdvancedDataTable,
   EmptyState,
   ErrorState,
-  Select,
+  SearchableSelect,
   useServerTable,
 } from "@boilerplate/ui-common";
 import {
   listBookLedgers,
   listLedgerOptions,
   type LedgerFilters,
-  type LedgerLine,
   type Range,
 } from "../api";
-import { LedgerFilterBar } from "../components/LedgerFilterBar";
-import { LedgerTotals } from "../components/LedgerTotals";
-import { ledgerColumns } from "../components/ledgerColumns";
+import { LedgerMoreFilters, LedgerSearch } from "../components/LedgerFilterBar";
+import { LedgerLinesTable } from "../components/LedgerLinesTable";
 import { RangeBar } from "../components/RangeBar";
 import { ExportButtons } from "../components/ExportButtons";
+import { ExportMenu } from "../components/ExportMenu";
 import { DailyClosing } from "../components/DailyClosing";
 import { useLoad } from "../hooks";
+import { useUrlRange } from "../components/useUrlRange";
 import { useLedgerReport } from "../components/useLedgerReport";
 
 /** One ledger's lines with a running balance; opening and closing balances cover the whole range. */
@@ -35,12 +34,7 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
   const ledgers = useLoad(loadLedgers);
   const [query] = useSearchParams();
   const [ledgerId, setLedgerId] = useState(query.get("ledgerId") ?? "");
-  const [initial] = useState<Range>(() => ({
-    from: query.get("from") ?? undefined,
-    to: query.get("to") ?? undefined,
-    branchId: query.get("branchId") ?? undefined,
-  }));
-  const [range, setRange] = useState<Range>(initial);
+  const [range, setRange] = useState<Range>(useUrlRange());
   // Set by a statement filtered to one cost centre; changing the filters here drops it.
   const [costCentreId, setCostCentreId] = useState(
     query.get("costCentreId") ?? undefined,
@@ -58,7 +52,15 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
   );
 
   const currency = report?.currency ?? "INR";
-  const columns = ledgerColumns(t, currency);
+  const ledger = ledgers.data?.rows.find((l) => l.id === ledgerId);
+  const pageName = t(
+    book ? `accounting.tabs.${book}-book` : "accounting.reports.ledgerReport",
+  );
+  const moreCount = [filters.kind, filters.side, filters.reversed].filter(Boolean).length;
+  const changeFilters = (next: LedgerFilters) => {
+    setPage(0);
+    setFilters(next);
+  };
   const options = [
     { label: t("accounting.reports.pickLedger"), value: "" },
     ...(ledgers.data?.rows ?? []).map((l) => ({
@@ -69,47 +71,49 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
   return (
     <section
       className="boilerplate-view-container"
-      aria-label={t(
-        book ? `accounting.tabs.${book}-book` : "accounting.reports.ledgerReport",
-      )}
+      aria-label={pageName}
     >
       <div className="ui-page-body">
         <RangeBar
-          initial={initial}
+          title={ledger ? `${ledger.name} (${ledger.code})` : pageName}
           onApply={(r) => {
             setPage(0);
             setCostCentreId(undefined);
             setRange(r);
           }}
+          actions={
+            ledgerId && (
+              <ExportMenu>
+                <ExportButtons
+                  resource="ledger"
+                  query={{ ...range, ...filters, costCentreId, ledgerId }}
+                />
+              </ExportMenu>
+            )
+          }
+          search={
+            ledgerId && <LedgerSearch value={filters} onChange={changeFilters} />
+          }
+          more={
+            ledgerId && (
+              <LedgerMoreFilters value={filters} onChange={changeFilters} />
+            )
+          }
+          moreCount={moreCount}
         >
-          <Select
+          <SearchableSelect
+            className="min-w-60!"
             label={t("accounting.reports.ledger")}
             value={ledgerId}
             options={options}
-            onChange={(e) => {
+            searchPlaceholder={t("accounting.documents.search")}
+            onValueChange={(id) => {
               setPage(0);
               setReport(null);
-              setLedgerId(e.target.value);
+              setLedgerId(id);
             }}
           />
         </RangeBar>
-        {ledgerId && (
-          <div className="px-4 py-2">
-            <ExportButtons
-              resource="ledger"
-              query={{ ...range, ...filters, costCentreId, ledgerId }}
-            />
-          </div>
-        )}
-        {ledgerId && (
-          <LedgerFilterBar
-            value={filters}
-            onChange={(next) => {
-              setPage(0);
-              setFilters(next);
-            }}
-          />
-        )}
         {error && <ErrorState title={error} onRetry={() => void load()} />}
         {!ledgerId && !error && (
           <EmptyState title={t("accounting.reports.pickLedger")} />
@@ -118,23 +122,13 @@ export function LedgerReportPage({ book }: { book?: "cash" | "bank" }) {
           <DailyClosing ledgerId={ledgerId} from={range.from} to={range.to} branchId={range.branchId} currency={currency} />
         )}
         {report && (
-          <>
-            <LedgerTotals report={report} currency={currency} />
-            <AdvancedDataTable<LedgerLine>
-              data={report.rows}
-              columns={columns}
-              rowKey={(r) => `${r.voucherId}-${r.lineNo}`}
-              emptyMessage={t("accounting.reports.empty")}
-              enableToolbar={false}
-              pagination={{
-                page,
-                pageSize,
-                total: report.total,
-                onPageChange: setPage,
-                onPageSizeChange: table.setPageSize,
-              }}
-            />
-          </>
+          <LedgerLinesTable
+            report={report}
+            currency={currency}
+            table={table}
+            filtered={moreCount > 0 || Boolean(filters.find)}
+            bounded={Boolean(range.from || range.to || range.branchId || costCentreId)}
+          />
         )}
       </div>
     </section>

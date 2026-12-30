@@ -10,6 +10,7 @@ import {
 import type { Range } from "../api";
 import { listAllVouchers, type VoucherListRow } from "../api/voucherList";
 import { ExportButtons } from "../components/ExportButtons";
+import { ExportMenu } from "../components/ExportMenu";
 import { RangeBar } from "../components/RangeBar";
 import { VoucherListFilters } from "../components/voucher/VoucherListFilters";
 import { voucherListColumns } from "../components/voucher/voucherListColumns";
@@ -52,12 +53,25 @@ export function VoucherListPage() {
     >
       <div className="ui-page-body">
         <RangeBar
+          title={t("accounting.tabs.voucher-list")}
           onApply={(r) => {
             table.setPage(0);
             setRange(r);
           }}
-        />
-        <div className="flex flex-wrap items-end justify-between gap-2 px-4 py-2">
+          actions={
+            <ExportMenu>
+              <ExportButtons
+                resource="voucher-list"
+                query={{
+                  ...range,
+                  search,
+                  status: status || undefined,
+                  kind: kind || undefined,
+                }}
+              />
+            </ExportMenu>
+          }
+        >
           <VoucherListFilters
             status={status}
             kind={kind}
@@ -67,16 +81,7 @@ export function VoucherListPage() {
               setKind(next.kind);
             }}
           />
-          <ExportButtons
-            resource="voucher-list"
-            query={{
-              ...range,
-              search,
-              status: status || undefined,
-              kind: kind || undefined,
-            }}
-          />
-        </div>
+        </RangeBar>
         {error && <ErrorState title={error} onRetry={() => void reload()} />}
         <AdvancedDataTable<VoucherListRow>
           data={data?.rows ?? []}
